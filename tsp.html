@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travelling Salesman Game</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
+  <style>
+    body {
+      background: #0f2027;
+      background: linear-gradient(to right, #2c5364, #203a43, #0f2027);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+    }
+    .controls {
+      width: 30%;
+      padding: 20px;
+      box-sizing: border-box;
+      background-color: #1e1e2f;
+      overflow-y: auto;
+    }
+    .controls h1 {
+      text-align: center;
+      color: #00ffe7;
+      text-shadow: 0 0 10px #00ffe7;
+    }
+    .controls label, .controls textarea, .controls select, .controls input, .controls button {
+      display: block;
+      width: 100%;
+      margin-bottom: 15px;
+    }
+    .controls button {
+      padding: 10px;
+      border: none;
+      background-color: #00b894;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .controls button:hover {
+      background-color: #00cec9;
+    }
+    .graph {
+      width: 70%;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #graphCanvas {
+      width: 100%;
+      height: 100%;
+    }
+    .result-box {
+      background-color: #2f3640;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="controls">
+      <h1>TSP Adventure</h1>
+      <label for="cityCount">Number of Cities</label>
+      <input type="number" id="cityCount" min="2" max="10" value="" placeholder="Enter number of cities" onchange="generateMatrixInput()">
+      <label for="matrix">Adjacency Matrix (space separated)</label>
+      <textarea id="matrix" rows="6" placeholder="
+        Example:
+        0 10 15
+        10 0 20
+        15 20 0"></textarea>
+      <label for="algorithm">Algorithm</label>
+      <select id="algorithm">
+        <option value="DFS">DFS</option>
+        <option value="BFS">BFS</option>
+      </select>
+      <button onclick="solveTSP()">Solve</button>
+      <button onclick="resetFields()" style="background-color: #d63031;">Reset</button>
+      <div class="result-box" id="result"></div>
+    </div>
+    <div class="graph">
+      <canvas id="graphCanvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    let cities = [];
+    let animationFrame = null;
+
+    function generateMatrixInput() {
+      const n = parseInt(document.getElementById('cityCount').value);
+      if (!n || n < 2) return;
+      let content = '';
+      for (let i = 0; i < n; i++) {
+        content += Array(n).fill(0).join(' ') + '\n';
+      }
+      document.getElementById('matrix').value = content.trim();
+    }
+
+    function dfs(graph, start) {
+      let stack = [[start, [start]]];
+      let minPath = null;
+      let minCost = Infinity;
+      let iterations = 0;
+
+      while (stack.length) {
+        let [vertex, path] = stack.pop();
+        iterations++;
+        for (let next of [...Array(graph.length).keys()].filter(i => !path.includes(i))) {
+          let newPath = [...path, next];
+          if (newPath.length === graph.length) {
+            let cost = newPath.reduce((acc, cur, idx) => idx === 0 ? 0 : acc + graph[newPath[idx - 1]][cur], 0);
+            cost += graph[newPath[newPath.length - 1]][start];
+            if (cost < minCost) {
+              minCost = cost;
+              minPath = newPath;
+            }
+          } else {
+            stack.push([next, newPath]);
+          }
+        }
+      }
+      return [minPath, minCost, iterations];
+    }
+
+    function bfs(graph, start) {
+      let queue = [[start, [start]]];
+      let minPath = null;
+      let minCost = Infinity;
+      let iterations = 0;
+
+      while (queue.length) {
+        let [vertex, path] = queue.shift();
+        iterations++;
+        for (let next of [...Array(graph.length).keys()].filter(i => !path.includes(i))) {
+          let newPath = [...path, next];
+          if (newPath.length === graph.length) {
+            let cost = newPath.reduce((acc, cur, idx) => idx === 0 ? 0 : acc + graph[newPath[idx - 1]][cur], 0);
+            cost += graph[newPath[newPath.length - 1]][start];
+            if (cost < minCost) {
+              minCost = cost;
+              minPath = newPath;
+            }
+          } else {
+            queue.push([next, newPath]);
+          }
+        }
+      }
+      return [minPath, minCost, iterations];
+    }
+
+    function solveTSP() {
+      const n = parseInt(document.getElementById('cityCount').value);
+      const raw = document.getElementById('matrix').value.trim().split('\n');
+      const matrix = raw.map(line => line.trim().split(/\s+/).map(Number));
+      const algo = document.getElementById('algorithm').value;
+
+      if (!n || matrix.length !== n || matrix.some(row => row.length !== n)) {
+        alert("Matrix size must match the number of cities (" + n + " x " + n + ")");
+        return;
+      }
+
+      for (let i = 0; i < n; i++) {
+        if (matrix[i][i] !== 0) {
+          alert("Diagonal elements must be 0 (distance from a city to itself)");
+          return;
+        }
+      }
+
+      let bestPath, cost, iter;
+      if (algo === 'DFS') [bestPath, cost, iter] = dfs(matrix, 0);
+      else if (algo === 'BFS') [bestPath, cost, iter] = bfs(matrix, 0);
+
+      if (!bestPath) {
+        document.getElementById('result').innerHTML = 'No valid path found.';
+        return;
+      }
+
+      bestPath.push(bestPath[0]);
+      drawGraph(matrix, bestPath);
+
+      document.getElementById('result').innerHTML = `
+        <strong>Best Path:</strong> ${bestPath.join(' → ')}<br>
+        <strong>Cost:</strong> ${cost}<br>
+        <strong>Iterations:</strong> ${iter}
+      `;
+    }
+
+    function drawGraph(matrix, path) {
+  cancelAnimationFrame(animationFrame);
+  let width = ctx.canvas.width = ctx.canvas.offsetWidth;
+  let height = ctx.canvas.height = ctx.canvas.offsetHeight;
+  let radius = Math.min(width, height) / 2.5;
+  let cx = width / 2;
+  let cy = height / 2;
+
+  cities = Array.from({ length: matrix.length }, (_, i) => {
+    let angle = (2 * Math.PI / matrix.length) * i;
+    return {
+      x: cx + radius * Math.cos(angle),
+      y: cy + radius * Math.sin(angle),
+      label: i
+    };
+  });
+
+  let step = 0;
+  const totalSteps = path.length - 1;
+
+  function drawStaticElements() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Edges + Weights
+    for (let i = 0; i < matrix.length; i++) {
+      for (let j = i + 1; j < matrix.length; j++) {
+        ctx.beginPath();
+        ctx.strokeStyle = '#666';
+        ctx.moveTo(cities[i].x, cities[i].y);
+        ctx.lineTo(cities[j].x, cities[j].y);
+        ctx.stroke();
+
+        const midX = (cities[i].x + cities[j].x) / 2;
+        const midY = (cities[i].y + cities[j].y) / 2;
+        ctx.fillStyle = 'yellow';
+        ctx.font = '14px Arial';
+        ctx.fillText(matrix[i][j], midX, midY);
+      }
+    }
+
+    // Nodes
+    for (let city of cities) {
+      ctx.beginPath();
+      ctx.arc(city.x, city.y, 20, 0, 2 * Math.PI);
+      ctx.fillStyle = '#00cec9';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.fillStyle = '#000';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText(city.label, city.x - 5, city.y + 5);
+    }
+  }
+
+  function animateStep() {
+    drawStaticElements();
+
+    // Draw animated path up to current step
+    ctx.strokeStyle = '#e84118';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < step && i < totalSteps; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cities[path[i]].x, cities[path[i]].y);
+      ctx.lineTo(cities[path[i + 1]].x, cities[path[i + 1]].y);
+      ctx.stroke();
+    }
+
+    step++;
+    if (step <= totalSteps) {
+      setTimeout(animateStep, 600); // delay between steps (ms)
+    }
+  }
+
+  animateStep();
+}
+
+
+    function resetFields() {
+      document.getElementById('cityCount').value = '';
+      document.getElementById('matrix').value = '';
+      document.getElementById('result').innerHTML = '';
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+
+    window.onload = () => {
+      generateMatrixInput();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heer's Game Vault</title>
+    <style>
+        body {
+            font-family: 'Press Start 2P', cursive; /* Pixel font for gaming vibe */
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e); /* Dark, cosmic gradient */
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        header {
+            background: #0f3460 url('https://via.placeholder.com/1200x200?text=Pixel+Sky') no-repeat center/cover;
+            text-align: center;
+            padding: 3rem;
+            border-bottom: 4px solid #e94560; /* Neon red border */
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.7);
+        }
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px #00ffcc, 0 0 20px #00ffcc; /* Cyan glow */
+        }
+        h1 span {
+            color: #e94560; /* Neon accent */
+        }
+        .container {
+            max-width: 1300px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        .game-card {
+            background: #2a2a4a;
+            border: 2px solid #00ffcc;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+        }
+        .game-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.8);
+        }
+        .game-card h3 {
+            margin: 10px 0;
+            color: #e94560;
+            text-shadow: 0 0 5px #e94560;
+        }
+        .game-card p {
+            color: #b0b0d0;
+            font-size: 0.9rem;
+        }
+        .play-btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #e94560;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+        .play-btn:hover {
+            background: #ff6f61;
+        }
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: #0f3460;
+            color: #00ffcc;
+            border-top: 4px solid #e94560;
+            margin-top: 40px;
+            font-size: 0.8rem;
+            text-shadow: 0 0 5px #00ffcc;
+        }
+        /* Add a subtle animated glow effect */
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px #00ffcc; }
+            50% { box-shadow: 0 0 15px #00ffcc; }
+            100% { box-shadow: 0 0 5px #00ffcc; }
+        }
+        .game-card:nth-child(odd) {
+            animation: glow 3s infinite;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <h1>Game<span> Vault</span></h1>
+        <p>Unleash the Fun!</p>
+    </header>
+    <div class="container">
+        <div class="game-grid">
+            <!-- Game 1 -->
+            <div class="game-card">
+                <h3>8 puzzle</h3>
+                
+                <a href="D:\Lab Gui\web app\games\8puzzle.html" target="_blank" class="play-btn">Play Now</a>
+            </div>
+            <!-- Game 2 -->
+            <div class="game-card">
+                <h3>Tic Tac Toe</h3>
+                
+                <a href="D:\Lab Gui\web app\games\Tictactoe.html" target="_blank" class="play-btn">Play Now</a>
+            </div>
+            <!-- Game 3 -->
+            <div class="game-card">
+                <h3>Water Jug Problem</h3>
+                <a href="D:\Lab Gui\web app\games\water_jug_problem.html" target="_blank" class="play-btn">Play Now</a>
+            </div>
+            <!-- Game 4 -->
+            <div class="game-card">
+                <h3>Travelling Salesman Problem</h3>
+                
+                <a href="D:\Lab Gui\web app\games\tsp.html" target="_blank" class="play-btn">Play Now</a>
+            </div>
+            <!-- Game 5 -->
+            <div class="game-card">
+                <h3>Find S</h3>
+            
+                <a href="D:\Lab Gui\web app\games\finds.html" target="_blank" class="play-btn">Play Now</a>
+            </div>
+        </div>
+    </div>
+    <footer>
+        <p>Developed by Heer &copy; 2025</p>
+    </footer>
+
+    <script>
+        document.querySelectorAll('.play-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                console.log(Launching ${button.previousElementSibling.previousElementSibling.textContent});
+            });
+        });
+    </script>
+</body>
+</html>

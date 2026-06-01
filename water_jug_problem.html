@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Water Jug Problem - Optimal Solution</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);     
+    margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    h1 {
+      color: #fff;
+      margin-top: 30px;
+      font-size: 28px;
+      text-shadow: 2px 2px 4px #000;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 16px;
+      display: inline-block;
+      margin-top: 30px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .input-group {
+      margin: 15px 0;
+    }
+    label {
+      font-weight: bold;
+      margin-right: 10px;
+      font-size: 16px;
+    }
+    input {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      width: 100px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background 0.3s ease;
+    }
+    #solve-btn {
+      background-color: #27ae60;
+      color: white;
+    }
+    #solve-btn:hover {
+      background-color: #2ecc71;
+    }
+    #reset-btn {
+      background-color: #e74c3c;
+      color: white;
+    }
+    #reset-btn:hover {
+      background-color: #ff6b6b;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 300px;
+      height: 250px;
+      background-color: #ecf0f1;
+      margin: 30px auto 10px auto;
+      border-radius: 12px;
+      border: 3px solid #34495e;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .jug {
+      position: absolute;
+      bottom: 30px;
+      width: 60px;
+      height: 150px;
+      border: 3px solid #34495e;
+      border-radius: 10px;
+      background-color: #ffffff;
+      overflow: hidden;
+    }
+    #jug-a { left: 50px; }
+    #jug-b { right: 50px; }
+    .water {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      background-color: #00aaff;
+      border-bottom-left-radius: 7px;
+      border-bottom-right-radius: 7px;
+      transition: height 0.5s ease;
+    }
+    .jug-name {
+      position: absolute;
+      width: 60px;
+      text-align: center;
+      font-weight: bold;
+      color: #000;
+      bottom: 5px;
+      font-size: 15px;
+    }
+    #label-a {
+      left: 50px;
+    }
+    #label-b {
+      right: 50px;
+    }
+
+    #path {
+      background-color: #ffffff;
+      color: #333;
+      padding: 10px;
+      border-radius: 10px;
+      width: 85%;
+      margin: 0 auto;
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      margin-top: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    /* Popup styles */
+    #popup {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #e74c3c;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      display: none;
+      z-index: 9999;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      animation: fadeInOut 2s ease;
+    }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; top: 10px; }
+      10% { opacity: 1; top: 20px; }
+      90% { opacity: 1; top: 20px; }
+      100% { opacity: 0; top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Water Jug Problem - Optimal Solution</h1>
+  <div class="container">
+    <div class="input-group">
+      <label for="capacity-a">Capacity of Jug A:</label>
+      <input type="number" id="capacity-a" min="1">
+    </div>
+    <div class="input-group">
+      <label for="capacity-b">Capacity of Jug B:</label>
+      <input type="number" id="capacity-b" min="1">
+    </div>
+    <div class="input-group">
+      <label for="target">Target Amount:</label>
+      <input type="number" id="target" min="1">
+    </div>
+    <button id="solve-btn" onclick="solve()">Solve</button>
+    <button id="reset-btn" onclick="reset()">Reset</button>
+
+    <div id="canvas-container">
+      <div id="jug-a" class="jug">
+        <div id="water-a" class="water" style="height: 0;"></div>
+      </div>
+      <div id="jug-b" class="jug">
+        <div id="water-b" class="water" style="height: 0;"></div>
+      </div>
+      <div id="label-a" class="jug-name">Jug A</div>
+      <div id="label-b" class="jug-name">Jug B</div>
+    </div>
+
+    <div id="path"><b>Solution Path:</b></div>
+  </div>
+
+  <div id="popup">Please enter valid positive integers.</div>
+
+  <script>
+    let capA = 0, capB = 0, target = 0, path = [];
+
+    function showPopup(message) {
+      const popup = document.getElementById('popup');
+      popup.textContent = message;
+      popup.style.display = 'block';
+      setTimeout(() => {
+        popup.style.display = 'none';
+      }, 2000);
+    }
+
+    function waterJugBFS(capA, capB, target) {
+      let visited = new Set();
+      let queue = [[[0, 0], []]];
+
+      while (queue.length > 0) {
+        let [[a, b], steps] = queue.shift();
+
+        if (visited.has(`${a},${b}`)) continue;
+        visited.add(`${a},${b}`);
+
+        let newSteps = [...steps, [a, b]];
+
+        if (a === target || b === target) return newSteps;
+
+        let nextStates = [
+          [capA, b], [a, capB], [0, b], [a, 0],
+          [Math.max(0, a - (capB - b)), Math.min(capB, b + a)], // A -> B
+          [Math.min(capA, a + b), Math.max(0, b - (capA - a))]  // B -> A
+        ];
+
+        for (let state of nextStates) {
+          if (!visited.has(`${state[0]},${state[1]}`)) {
+            queue.push([state, newSteps]);
+          }
+        }
+      }
+      return null;
+    }
+
+    function drawJugs(aAmt, bAmt) {
+      const jugA = document.getElementById('jug-a');
+      const jugB = document.getElementById('jug-b');
+      const waterA = document.getElementById('water-a');
+      const waterB = document.getElementById('water-b');
+
+      const hA = jugA.clientHeight;
+      const hB = jugB.clientHeight;
+
+      waterA.style.height = `${(aAmt / capA) * hA}px`;
+      waterB.style.height = `${(bAmt / capB) * hB}px`;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function solve() {
+      capA = parseInt(document.getElementById('capacity-a').value);
+      capB = parseInt(document.getElementById('capacity-b').value);
+      target = parseInt(document.getElementById('target').value);
+
+      if (isNaN(capA) || isNaN(capB) || isNaN(target) ||
+          capA <= 0 || capB <= 0 || target <= 0) {
+        showPopup("Please enter valid positive integers.");
+        return;
+      }
+
+      path = waterJugBFS(capA, capB, target);
+
+      const pathBox = document.getElementById('path');
+      pathBox.innerHTML = "<b>Solution Path:</b><br>";
+
+      if (!path) {
+        pathBox.innerHTML += "No solution found.";
+        return;
+      }
+
+      for (let i = 0; i < path.length; i++) {
+        const [a, b] = path[i];
+        pathBox.innerHTML += `Step ${i}: (Jug A: ${a}, Jug B: ${b})<br>`;
+        drawJugs(a, b);
+        await sleep(800);
+      }
+    }
+
+    function reset() {
+      document.getElementById('capacity-a').value = "";
+      document.getElementById('capacity-b').value = "";
+      document.getElementById('target').value = "";
+      document.getElementById('path').innerHTML = "<b>Solution Path:</b>";
+      drawJugs(0, 0);
+    }
+  </script>
+</body>
+</html>

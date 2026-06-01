@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>8-Puzzle Game Solver</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 40px;
+    }
+
+    .input-group {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 15px;
+      width: 280px;
+    }
+
+    .input-group h2 {
+      font-size: 1.2em;
+      margin-bottom: 10px;
+    }
+
+    .input-board, .board {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      gap: 6px;
+      justify-content: center;
+      margin: 10px auto;
+    }
+
+    input[type="text"], .tile {
+      width: 60px;
+      height: 60px;
+      font-size: 20px;
+      text-align: center;
+      border-radius: 8px;
+    }
+
+    input[type="text"] {
+      border: none;
+      background: #fff;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .tile {
+      line-height: 60px;
+      background: white;
+      border: 2px solid #ccc;
+      font-weight: bold;
+      color: #000;
+    }
+
+    .tile.empty {
+      background: #888;
+      border: 2px dashed #444;
+    }
+
+    .tile.correct {
+      background: #4CAF50;
+      color: white;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      margin: 20px auto;
+      background: #f39c12;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #e67e22;
+    }
+
+    #moves-count {
+      font-size: 1.2em;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>8-Puzzle Solver Game</h1>
+<div class="container">
+  <div class="input-group">
+    <h2>Initial State</h2>
+    <div class="input-board" id="initial-board"></div>
+  </div>
+
+  <div class="input-group">
+    <h2>Goal State</h2>
+    <div class="input-board" id="goal-board"></div>
+  </div>
+</div>
+
+<button onclick="solvePuzzle()">Solve Now</button>
+
+<h2>Animated Solution</h2>
+<div class="board" id="display-board"></div>
+<div id="moves-count">Moves: 0</div>
+
+<script>
+  const initialBoard = document.getElementById("initial-board");
+  const goalBoard = document.getElementById("goal-board");
+  const displayBoard = document.getElementById("display-board");
+  const movesDisplay = document.getElementById("moves-count");
+
+  for (let i = 0; i < 9; i++) {
+    initialBoard.innerHTML += '<input type="text" maxlength="1">';
+    goalBoard.innerHTML += '<input type="text" maxlength="1">';
+    displayBoard.innerHTML += '<div class="tile"></div>';
+  }
+
+  function getBoardValues(container) {
+    const values = [];
+    const inputs = container.querySelectorAll("input");
+    for (let input of inputs) {
+      const val = input.value.trim();
+      if (val === "") values.push(0);
+      else {
+        const num = parseInt(val);
+        if (isNaN(num) || num < 0 || num > 8) return null;
+        values.push(num);
+      }
+    }
+    const set = new Set(values);
+    if (set.size !== 9) return null;
+    return values;
+  }
+
+  function heuristic(state, goal) {
+    return state.reduce((acc, val, i) => acc + (val !== 0 && val !== goal[i] ? 1 : 0), 0);
+  }
+
+  function getNeighbors(state) {
+    const moves = {
+      0: [1, 3], 1: [0, 2, 4], 2: [1, 5],
+      3: [0, 4, 6], 4: [1, 3, 5, 7], 5: [2, 4, 8],
+      6: [3, 7], 7: [4, 6, 8], 8: [5, 7]
+    };
+    const zeroIdx = state.indexOf(0);
+    const neighbors = [];
+
+    for (let move of moves[zeroIdx]) {
+      const newState = [...state];
+      [newState[zeroIdx], newState[move]] = [newState[move], newState[zeroIdx]];
+      neighbors.push(newState);
+    }
+
+    return neighbors;
+  }
+
+  async function solvePuzzle() {
+    const start = getBoardValues(initialBoard);
+    const goal = getBoardValues(goalBoard);
+    if (!start || !goal) {
+      alert("Please enter 8 unique numbers (0–8). One tile must be empty.");
+      return;
+    }
+
+    const pq = [[heuristic(start, goal), start]];
+    const visited = new Set();
+    const path = new Map();
+    let iterations = 0;
+
+    while (pq.length > 0) {
+      pq.sort((a, b) => a[0] - b[0]);
+      const [, state] = pq.shift();
+      iterations++;
+
+      if (state.toString() === goal.toString()) {
+        const solution = [];
+        let current = state;
+        while (path.has(current.toString())) {
+          solution.push(current);
+          current = path.get(current.toString());
+        }
+        solution.push(start);
+        solution.reverse();
+        await animateSolution(solution, goal);
+        alert(`Solved in ${iterations} iterations.`);
+        return;
+      }
+
+      visited.add(state.toString());
+      for (let neighbor of getNeighbors(state)) {
+        if (!visited.has(neighbor.toString())) {
+          pq.push([heuristic(neighbor, goal), neighbor]);
+          path.set(neighbor.toString(), state);
+        }
+      }
+    }
+
+    alert("No valid solution found.");
+  }
+
+  async function animateSolution(solution, goal) {
+    movesDisplay.textContent = `Moves: ${solution.length - 1}`;
+    for (let state of solution) {
+      updateDisplayBoard(state, goal);
+      await new Promise(r => setTimeout(r, 700));
+    }
+  }
+
+  function updateDisplayBoard(state, goal) {
+    const tiles = displayBoard.querySelectorAll(".tile");
+    state.forEach((val, i) => {
+      const tile = tiles[i];
+      tile.textContent = val === 0 ? "" : val;
+      tile.className = "tile";
+      if (val === 0) tile.classList.add("empty");
+      else if (val === goal[i]) tile.classList.add("correct");
+    });
+  }
+</script>
+
+</body>
+</html>
